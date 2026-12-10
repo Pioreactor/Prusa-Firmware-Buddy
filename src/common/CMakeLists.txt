@@ -92,6 +92,9 @@ if(BOARD IN_LIST BUDDY_BOARDS)
             w25x.cpp
             wdt.cpp
     )
+  if(HAS_PRINT_REVIEW)
+    target_sources(firmware PRIVATE print_review_post.cpp)
+  endif()
   add_subdirectory(async_job)
   target_link_libraries(firmware PRIVATE raii)
 

@@ -1,3 +1,15 @@
+if(NOT CMAKE_CROSSCOMPILING OR NOT BOARD_IS_MASTER_BOARD)
+  return()
+endif()
+
+# Use the matching release's unchanged Wi-Fi images on hosts unsupported by the ESP8266 SDK.
+if(PILOT_RELEASE_ESP_DIR AND HAS_PRINT_REVIEW)
+  set(ESP_NIC_IMAGES
+      "${PILOT_RELEASE_ESP_DIR}/bootloader.bin" "${PILOT_RELEASE_ESP_DIR}/partition-table.bin"
+      "${PILOT_RELEASE_ESP_DIR}/uart_wifi.bin" PARENT_SCOPE)
+  return()
+endif()
+
 if(HAS_EMBEDDED_ESP32)
   set(variant esp32)
   get_dependency_directory("esp-idf" sdk_dir)

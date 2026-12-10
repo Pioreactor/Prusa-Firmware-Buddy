@@ -1,5 +1,6 @@
 #pragma once
 
+#include <option/has_print_review.h>
 #include <static_alocation_ptr.hpp>
 #include <screen.hpp>
 #include <array>
@@ -12,11 +13,13 @@ class ScreenFactory {
     ScreenFactory(const ScreenFactory &) = delete;
 
 #if PRINTER_IS_PRUSA_XL()
-    using Storage = std::array<uint8_t, 4280>;
+    using Storage = std::array<uint8_t, 4424>;
 #elif PRINTER_IS_PRUSA_MINI()
     using Storage = std::array<uint8_t, 3368>;
 #elif HAS_INDX()
     using Storage = std::array<uint8_t, 4400>;
+#elif HAS_PRINT_REVIEW()
+    using Storage = std::array<uint8_t, 4336>; // Finished screen with part review
 #else
     using Storage = std::array<uint8_t, 4192>;
 #endif

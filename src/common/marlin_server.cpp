@@ -1,3 +1,4 @@
+#include <option/has_print_review.h>
 #include "marlin_server.hpp"
 #include <common/marlin_vars.hpp>
 
@@ -75,6 +76,9 @@
     #include "../Marlin/src/feature/prusa/MMU2/mmu2_mk4.h"
 #endif
 
+#if HAS_PRINT_REVIEW()
+    #include <common/print_review.hpp>
+#endif
 #include <option/has_cancel_object.h>
 #if HAS_CANCEL_OBJECT()
     #include <feature/cancel_object/cancel_object.hpp>
@@ -2317,6 +2321,9 @@ static void _server_print_loop(void) {
             config_store().job_id.set(job_id + 1);
             // And increment the job ID before we actually stop printing.
             job_id++;
+#if HAS_PRINT_REVIEW()
+            print_review::store().begin();
+#endif
             // Reset "time to" and percents before asking questions to "unknown"
             oProgressData.mInit();
 
@@ -2881,6 +2888,13 @@ static void _server_print_loop(void) {
         break;
     case State::Finishing_ParkHead:
         if (!is_processing()) {
+#if HAS_PRINT_REVIEW()
+            if (!server.print_is_serial) {
+                print_review::Result result { .job_id = job_id, .completed_at = time(nullptr) };
+                marlin_vars().media_LFN.copy_to(result.filename, sizeof(result.filename));
+                print_review::store().finish(result, buddy::cancel_object().state());
+            }
+#endif
             server.print_state = State::Finished;
             // Don't clean up here - it will be done in State::Exit
             finalize_print(true);

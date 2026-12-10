@@ -1,5 +1,6 @@
 #pragma once
 
+#include <option/has_print_review.h>
 #include <window.hpp>
 #include <window_frame.hpp>
 #include <window_text.hpp>
@@ -20,6 +21,9 @@ public:
     using DateBufferT = std::array<char, sizeof("17/10/2023 18:00 AM") + extra_buffer_size>;
 
     EndResultBody(window_t *parent, Rect16 rect);
+#if HAS_PRINT_REVIEW()
+    bool reviewing_job() const { return review_job.has_value(); }
+#endif
 
     // 'overloaded' window Hide
     void Hide();
@@ -76,6 +80,17 @@ private:
 
     window_text_t consumed_wipe_tower_value;
     StringViewUtf8Parameters<7> wipe_tower_params;
+
+#if HAS_PRINT_REVIEW()
+    std::optional<uint16_t> review_job;
+    uint16_t good_count = 0;
+    uint16_t maximum_good_count = 0;
+    window_text_t review_prompt;
+    window_text_t review_count;
+    window_text_t review_hint;
+    char count_buffer[sizeof("65535")] {};
+    void update_review_count();
+#endif
 
     window_icon_t arrow_right;
     WindowNumbPrintProgress progress_txt;

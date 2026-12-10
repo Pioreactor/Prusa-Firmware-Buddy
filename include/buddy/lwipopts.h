@@ -1,6 +1,7 @@
 #ifndef __LWIPOPTS__H__
 #define __LWIPOPTS__H__
 
+#include <option/has_print_review.h>
 #include "printers.h"
 
 #ifdef __cplusplus
@@ -23,6 +24,9 @@ extern "C" {
 #if MDNS()
     // We only announce ourselves; nothing calls mdns_search_service(), so the
     // search and its handling of search results stay out of the firmware.
+    #if HAS_PRINT_REVIEW()
+        #define LWIP_DNS_SUPPORT_MDNS_QUERIES 1 // Resolve mgmt.local for print receipts.
+    #endif
     #define LWIP_MDNS_SEARCH     0
     #define MDNS_MAX_STORED_PKTS 1
     // Each interface takes up to 6 timeouts (in addition to the packets).

@@ -1,6 +1,11 @@
+#include <option/has_print_review.h>
 #include "screen_printing_end_result.hpp"
 
 #include <common/marlin_vars.hpp>
+#if HAS_PRINT_REVIEW()
+    #include <common/print_review.hpp>
+    #include <gui/event/knob_event.hpp>
+#endif
 #include <gcode_info.hpp>
 #include <format_print_will_end.hpp>
 #include <img_resources.hpp>
@@ -102,6 +107,11 @@ EndResultBody::EndResultBody(window_t *parent, Rect16 rect)
               return { (window_text_t { this, get_consumed_material_rect(get_row_0(), Is), is_multiline::no })... };
           }(std::make_index_sequence<std::tuple_size_v<decltype(consumed_material_values)>>()))
     , consumed_wipe_tower_value(this, get_consumed_wipe_tower_value_rect(get_row_0()), is_multiline::no)
+#if HAS_PRINT_REVIEW()
+    , review_prompt(this, { 166, GetRect().Top(), 150, 32 }, is_multiline::yes, is_closed_on_click_t::no, string_view_utf8::MakeCPUFLASH("How many good parts?"))
+    , review_count(this, { 322, get_row_0(), 152, 54 }, is_multiline::no)
+    , review_hint(this, { 166, static_cast<int16_t>(GetRect().Top() + 34), 150, 32 }, is_multiline::yes, is_closed_on_click_t::no, string_view_utf8::MakeCPUFLASH("Press to save\nHold to skip"))
+#endif
     , arrow_right(this, arrow_right_rect, arrow_right_res)
     , progress_txt(this, get_progress_txt_rect(get_row_0())) {
 
@@ -152,8 +162,32 @@ void EndResultBody::Show() {
     handle_timestamp_text_item(marlin_vars().print_start_time, print_started_value_buffer, print_started_value);
     handle_timestamp_text_item(marlin_vars().print_end_time, print_ended_value_buffer, print_ended_value);
 
+#if HAS_PRINT_REVIEW()
+    if (marlin_vars().print_state == marlin_server::State::Finished) {
+        if (const auto result = print_review::store().for_job(marlin_vars().job_id)) {
+            review_job = result->job_id;
+            good_count = result->count;
+            maximum_good_count = result->maximum_good_count();
+            review_prompt.set_font(end_result_font);
+            printing_time_label.SetRect({ column_left, get_row_0(), 132, row_height });
+            printing_time_value.SetRect({ column_left, get_row(get_row_0(), 1), 132, row_height });
+            review_count.set_font(progress_font);
+            review_hint.set_font(end_result_font);
+            review_hint.SetTextColor(COLOR_SILVER);
+            review_count.SetTextColor(COLOR_ORANGE);
+            review_prompt.Show();
+            review_count.Show();
+            review_hint.Show();
+            update_review_count();
+        }
+    }
+#endif
     handle_consumed_material_showing(gcode);
-
+#if HAS_PRINT_REVIEW()
+    if (review_job) {
+        progress_txt.Hide();
+    }
+#endif
     arrow_right.Show();
 
     window_t::Show();
@@ -258,6 +292,24 @@ void EndResultBody::handle_consumed_tool_fields(const GCodeInfo &gcode, size_t n
 void EndResultBody::setup_consumed_material_fields(size_t num_extruders_with_valid_grams, bool has_valid_wipe_tower_grams) {
     static constexpr auto keep_progress_threshold { 2 }; // anymore used gcodes will trigger hiding progress text and moving right column to the top;
 
+#if PRINTER_IS_PRUSA_XL() && HAS_PRINT_REVIEW()
+    if (review_job) {
+        // Seven lines fit beneath the count: material heading, five tools and prime tower.
+        constexpr int16_t line_height = 18;
+        int16_t y = get_row(get_row_0(), consumed_material_row);
+        auto place_line = [&](window_text_t &field) {
+            field.SetRect({ column_right, y, column_width, line_height });
+            y += line_height;
+        };
+        place_line(consumed_material_label);
+        for (size_t i = 0; i < std::max<size_t>(1, num_extruders_with_valid_grams); ++i) {
+            place_line(consumed_material_values[i]);
+        }
+        place_line(consumed_wipe_tower_value);
+        return;
+    }
+#endif
+
     // setup fields
     if (num_extruders_with_valid_grams > keep_progress_threshold) {
         // prepare right column to be without progress_txt
@@ -283,7 +335,7 @@ void EndResultBody::setup_consumed_material_fields(size_t num_extruders_with_val
         progress_txt.Show();
 
         consumed_material_label.SetRect(get_consumed_material_label_rect(get_row_0()));
-        for (size_t i = num_extruders_with_valid_grams; i < std::size(consumed_material_values); ++i) {
+        for (size_t i = 0; i < std::size(consumed_material_values); ++i) {
             consumed_material_values[i].SetRect(get_consumed_material_rect(get_row_0(), i));
         }
 
@@ -323,13 +375,46 @@ void EndResultBody::Hide() {
 
     consumed_wipe_tower_value.Hide();
 
+#if HAS_PRINT_REVIEW()
+    printing_time_label.SetRect(get_printing_time_label_rect(get_row_0()));
+    printing_time_value.SetRect(get_printing_time_value_rect(get_row_0()));
+    review_job.reset();
+    review_prompt.Hide();
+    review_count.Hide();
+    review_hint.Hide();
+#endif
     arrow_right.Hide();
     progress_txt.Hide();
 
     window_t::Hide();
 }
 
+#if HAS_PRINT_REVIEW()
+void EndResultBody::update_review_count() {
+    snprintf(count_buffer, sizeof(count_buffer), "%d", good_count);
+    review_count.SetText(string_view_utf8::MakeRAM(count_buffer));
+    review_count.Invalidate();
+}
+#endif
+
 void EndResultBody::windowEvent(window_t *, GUI_event_t event, void *param) {
+#if HAS_PRINT_REVIEW()
+    if (review_job && event == GUI_event_t::KNOB) {
+        auto &ctx = *static_cast<GuiEventContext *>(param);
+        const auto diff = ctx.event.value<gui_event::KnobEvent>().diff;
+        good_count = std::clamp<int>(good_count + diff, 0, maximum_good_count);
+        update_review_count();
+        ctx.accept();
+        return;
+    }
+    if (review_job && (event == GUI_event_t::CLICK || (event == GUI_event_t::TOUCH_CLICK
+            && (review_count.GetRect().Contain(event_conversion_union { .pvoid = param }.point)
+                || review_hint.GetRect().Contain(event_conversion_union { .pvoid = param }.point))))) {
+        if (auto result = print_review::store().confirm(*review_job, good_count)) {
+            print_review::send_confirmed(*result);
+        }
+    }
+#endif
     if (event == GUI_event_t::KNOB || event == GUI_event_t::CLICK || event == GUI_event_t::TOUCH_CLICK) {
         if (GetParent()) {
             GetParent()->WindowEvent(this, GUI_event_t::CHILD_CHANGED, param);

@@ -1,0 +1,95 @@
+#include <catch2/catch_test_macros.hpp>
+#include <common/print_review.hpp>
+
+TEST_CASE("A review follows the completed job across a same-file reprint", "[print_review]") {
+    print_review::Store store;
+    store.begin();
+    store.declare_count(6);
+    buddy::CancelObject::State objects { .object_count = 6 };
+    objects.cancelled_objects.set(4);
+    store.finish({ .job_id = 7, .filename = "cap.bgcode" }, objects);
+    REQUIRE_FALSE(store.confirm(6, 4));
+    REQUIRE(store.for_job(7)->count == 5);
+    const auto sent = store.confirm(7, 0);
+    REQUIRE(sent);
+    REQUIRE(sent->count == 0);
+    REQUIRE(sent->job_id == 7);
+    REQUIRE_FALSE(store.confirm(7, 3));
+    store.begin();
+    store.finish({ .job_id = 8, .filename = "cap.bgcode" }, objects);
+    REQUIRE(store.for_job(8)->planned == 0);
+    REQUIRE_FALSE(store.confirm(7, 1));
+    store.begin(); // dismissed without confirmation
+    REQUIRE_FALSE(store.confirm(8, 1));
+    store.declare_count(4);
+    store.declare_count(3);
+    objects.object_count = 3;
+    store.finish({ .job_id = 9 }, objects);
+    REQUIRE(store.for_job(9)->planned == 0);
+    REQUIRE(store.for_job(9)->maximum_good_count() == 65535);
+    REQUIRE_FALSE(store.confirm(9, 65536));
+    REQUIRE(store.confirm(9, 65535)->count == 65535);
+}
+
+
+TEST_CASE("A plan requires one in-range declaration and consistent cancellation data", "[print_review]") {
+    print_review::Store store;
+    buddy::CancelObject::State objects { .object_count = 5 };
+    auto complete = [&](int declared) {
+        store.begin();
+        store.declare_count(declared);
+        store.finish({ .job_id = 10 }, objects);
+        return store.for_job(10).value();
+    };
+    REQUIRE(complete(5).count == 5);
+    REQUIRE(complete(6).planned == 0);
+    REQUIRE(complete(0).planned == 0);
+    REQUIRE(complete(1025).planned == 0);
+    objects.cancelled_objects.set(5);
+    REQUIRE(complete(5).planned == 0);
+    objects.cancelled_objects.reset();
+    for (int i = 0; i < 5; ++i) {
+        objects.cancelled_objects.set(i);
+    }
+    REQUIRE(complete(5).planned == 5);
+    REQUIRE(complete(5).count == 0);
+}
+
+TEST_CASE("Filename quantity supplies the plan for the finished run", "[print_review]") {
+    print_review::Store store;
+    print_review::Result run { .job_id = 42, .filename = "fan-riser_qty50_mgmt-798.bgcode" };
+    buddy::CancelObject::State objects {};
+    store.begin();
+    store.finish(run, objects);
+    REQUIRE(store.for_job(42)->count == 50);
+    objects.object_count = 50;
+    objects.cancelled_objects.set(1).set(37);
+    store.finish(run, objects);
+    REQUIRE(store.for_job(42)->count == 48);
+    REQUIRE(store.for_job(42)->maximum_good_count() == 50);
+    REQUIRE_FALSE(store.confirm(42, 51));
+    REQUIRE(store.confirm(42, 50)->count == 50);
+
+    store.begin();
+    run.job_id++;
+    store.finish(run, {});
+    REQUIRE(store.for_job(43)->count == 50);
+    REQUIRE_FALSE(store.confirm(42, 48));
+
+    objects.cancelled_objects.set(50);
+    store.finish(run, objects);
+    REQUIRE(store.for_job(43)->planned == 0);
+    objects.cancelled_objects.reset();
+    objects.object_count = 51;
+    store.finish(run, objects);
+    REQUIRE(store.for_job(43)->planned == 0);
+    store.declare_count(51);
+    store.finish(run, objects);
+    REQUIRE(store.for_job(43)->planned == 0);
+
+    REQUIRE(print_review::filename_quantity("part.rev2_qty50.gcode") == 50);
+    for (auto name : { "cap_qty_mgmt-50.bgcode", "cap_qty0.bgcode", "cap_qty50x.bgcode",
+             "cap_qty1025.bgcode", "cap_qty5_qty50.bgcode", "cap_mgmt-50.bgcode" }) {
+        REQUIRE(print_review::filename_quantity(name) == 0);
+    }
+}

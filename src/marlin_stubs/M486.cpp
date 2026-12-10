@@ -20,11 +20,15 @@
  *
  */
 
+#include <option/has_print_review.h>
 #include <inc/MarlinConfig.h>
 
 #include <src/gcode/gcode.h>
 #include <feature/cancel_object/cancel_object.hpp>
 
+#if HAS_PRINT_REVIEW()
+    #include <common/print_review.hpp>
+#endif
 #include <common/marlin_vars.hpp>
 
 using namespace buddy;
@@ -93,6 +97,9 @@ void GcodeSuite::M486() {
     }
 
     if (parser.seen('T')) {
+#if HAS_PRINT_REVIEW()
+        print_review::store().declare_count(parser.seenval('T') ? parser.value_long() : -1);
+#endif
         cancel_object().set_state({ .object_count = parser.intval('T', 1) });
     }
 

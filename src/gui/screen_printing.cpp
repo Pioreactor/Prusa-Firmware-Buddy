@@ -1,4 +1,5 @@
 // screen_printing.cpp
+#include <option/has_print_review.h>
 #include "screen_printing.hpp"
 #include "marlin_client.hpp"
 #include <common/marlin_vars.hpp>
@@ -381,6 +382,12 @@ void screen_printing_data_t::windowEvent(window_t *sender, GUI_event_t event, vo
     }
 
     case GUI_event_t::HELD_RELEASED:
+#if HAS_PRINT_REVIEW()
+        if (showing_end_result && end_result_body.reviewing_job()) {
+            stop_showing_end_result();
+            return;
+        }
+#endif
         if (marlin_vars().logical_curr_pos[2 /* Z Axis */] <= 1.0f && p_state == printing_state_t::PRINTING) {
             open_live_adjust_z_screen();
         } else if (p_state == printing_state_t::PRINTED || p_state == printing_state_t::STOPPED) {
