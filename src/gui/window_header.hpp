@@ -1,5 +1,9 @@
 #pragma once
 
+#include <option/has_print_review.h>
+#if HAS_PRINT_REVIEW()
+    #include <config_store/constants.hpp>
+#endif
 #include "gui.hpp"
 #include "window_text.hpp"
 #include "window_frame.hpp"
@@ -14,6 +18,10 @@ struct window_header_t : public window_frame_t {
 
     window_icon_t icon_base;
     window_roll_text_t label;
+#if HAS_PRINT_REVIEW()
+    std::array<char, config_store_ns::lan_hostname_max_len + 1> hostname {};
+    window_text_t printer_name;
+#endif
 
 #if !HAS_MINI_DISPLAY()
     // Time is not shown on ST7789

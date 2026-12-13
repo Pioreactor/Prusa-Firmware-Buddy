@@ -1148,6 +1148,23 @@ static void cleanup_print(ResetToolMapping reset_tool_mapping = ResetToolMapping
     server.print_state = State::Idle;
 }
 
+#if HAS_PRINT_REVIEW()
+static void record_print_run(bool aborted) {
+    if (server.print_is_serial) {
+        return;
+    }
+    print_review::Result result {
+        .job_id = job_id,
+        .completed_at = time(nullptr),
+        .elapsed_s = marlin_vars().print_duration.get(),
+        .progress = marlin_vars().sd_percent_done.get(),
+        .aborted = aborted,
+    };
+    marlin_vars().media_LFN.copy_to(result.filename, sizeof(result.filename));
+    print_review::store().finish(result, buddy::cancel_object().state(), Odometer_s::instance().get_extruded_all());
+}
+#endif
+
 /// To be called when the printer goes from printing -> not printing end state (finished, aborted, ...)
 /// Executes all the print finishing touches
 void static finalize_print(bool finished) {
@@ -2322,7 +2339,7 @@ static void _server_print_loop(void) {
             // And increment the job ID before we actually stop printing.
             job_id++;
 #if HAS_PRINT_REVIEW()
-            print_review::store().begin();
+            print_review::store().begin(Odometer_s::instance().get_extruded_all());
 #endif
             // Reset "time to" and percents before asking questions to "unknown"
             oProgressData.mInit();
@@ -2835,6 +2852,9 @@ static void _server_print_loop(void) {
 #ifndef Z_ALWAYS_ON
             disable_Z();
 #endif // Z_ALWAYS_ON
+#if HAS_PRINT_REVIEW()
+            record_print_run(true);
+#endif
             server.print_state = State::Aborted;
             // Don't clean up here - it will be done in State::Exit
             finalize_print(false);
@@ -2889,11 +2909,7 @@ static void _server_print_loop(void) {
     case State::Finishing_ParkHead:
         if (!is_processing()) {
 #if HAS_PRINT_REVIEW()
-            if (!server.print_is_serial) {
-                print_review::Result result { .job_id = job_id, .completed_at = time(nullptr) };
-                marlin_vars().media_LFN.copy_to(result.filename, sizeof(result.filename));
-                print_review::store().finish(result, buddy::cancel_object().state());
-            }
+            record_print_run(false);
 #endif
             server.print_state = State::Finished;
             // Don't clean up here - it will be done in State::Exit

@@ -1,4 +1,5 @@
 #include "window_header.hpp"
+#include <common/farm_name.hpp>
 
 #include "config.h"
 #include "display.hpp"
@@ -264,6 +265,18 @@ void window_header_t::updateAllRects() {
     maybe_update(icon_connect, icon_connect.resource()->w);
 #endif // BUDDY_ENABLE_CONNECT()
 
+#if HAS_PRINT_REVIEW()
+    auto configured = config_store().hostname.get();
+    print_review::normalize_printer_name(configured.data());
+    if (hostname != configured) {
+        hostname = configured;
+        printer_name.SetText(string_view_utf8::MakeRAM(hostname.data()));
+        printer_name.Invalidate();
+    }
+    const auto name_width = strlen(hostname.data()) * width(GuiDefaults::HeaderTextFont);
+    printer_name.set_visible(name_width && current_offset > name_width + 80);
+    maybe_update(printer_name, Rect16::Width_t { static_cast<uint16_t>(name_width) });
+#endif
     auto label_width = current_offset - GuiDefaults::HeaderPadding.left;
 
     // if label needs invalidation after being attempted to set it's rect
@@ -298,6 +311,9 @@ window_header_t::window_header_t(window_t *parent, const string_view_utf8 &txt)
     : window_frame_t(parent, GuiDefaults::RectHeader)
     , icon_base(this, Rect16(GuiDefaults::HeaderPadding.left, GuiDefaults::HeaderPadding.top, base_w, GuiDefaults::HeaderItemHeight), nullptr)
     , label(this, first_rect_doesnt_matter, txt)
+#if HAS_PRINT_REVIEW()
+    , printer_name(this, first_rect_doesnt_matter, is_multiline::no)
+#endif
 #if !HAS_MINI_DISPLAY() // Time is not shown on ST7789
     , time_val(this, first_rect_doesnt_matter, is_multiline::no)
     , icon_metrics(this, first_rect_doesnt_matter, &img::metrics_16x16)
@@ -319,6 +335,10 @@ window_header_t::window_header_t(window_t *parent, const string_view_utf8 &txt)
 #endif
 
 {
+#if HAS_PRINT_REVIEW()
+    printer_name.set_font(GuiDefaults::HeaderTextFont);
+    printer_name.SetTextColor(COLOR_ORANGE);
+#endif
     label.set_font(GuiDefaults::HeaderTextFont);
     label.SetAlignment(Align_t::LeftCenter());
     transfer_val.SetAlignment(Align_t::LeftCenter());

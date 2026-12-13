@@ -1,3 +1,4 @@
+#include <common/farm_name.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <common/print_review.hpp>
 
@@ -92,4 +93,42 @@ TEST_CASE("Filename quantity supplies the plan for the finished run", "[print_re
              "cap_qty1025.bgcode", "cap_qty5_qty50.bgcode", "cap_mgmt-50.bgcode" }) {
         REQUIRE(print_review::filename_quantity(name) == 0);
     }
+}
+
+TEST_CASE("Aborts log final cancelled objects once and never allow inventory confirmation", "[print_review]") {
+    print_review::Store store;
+    store.begin(100);
+    store.declare_count(6);
+    buddy::CancelObject::State objects { .object_count = 6 };
+    objects.cancelled_objects.set(1).set(1).set(2).set(4).reset(2);
+    store.finish({ .job_id = 7, .aborted = true }, objects, 342);
+    REQUIRE_FALSE(store.for_job(7));
+    REQUIRE_FALSE(store.confirm(7, 0));
+    REQUIRE_FALSE(store.take_report(6));
+    const auto report = store.take_report(7);
+    REQUIRE(report);
+    REQUIRE(report->aborted);
+    REQUIRE(report->planned == 6);
+    REQUIRE(report->cancelled == 2);
+    REQUIRE(report->filament_mm == 242);
+    REQUIRE_FALSE(store.take_report(7));
+
+    store.begin();
+    store.finish({ .job_id = 8 }, objects);
+    const auto finished = store.take_report(8);
+    REQUIRE(finished);
+    REQUIRE_FALSE(finished->aborted);
+    REQUIRE(finished->planned == 0);
+    REQUIRE(finished->cancelled == 2);
+    REQUIRE(finished->filament_mm == -1);
+    REQUIRE(store.confirm(8, 3)->cancelled == 2);
+}
+
+TEST_CASE("DNS hostnames become Local Connect names", "[print_review]") {
+    char name[] = "coreone-01";
+    print_review::normalize_printer_name(name);
+    REQUIRE(std::string_view(name) == "COREONE_01");
+    char xl[] = "XL-03";
+    print_review::normalize_printer_name(xl);
+    REQUIRE(std::string_view(xl) == "XL_03");
 }

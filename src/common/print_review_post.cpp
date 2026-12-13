@@ -1,4 +1,6 @@
 #include "print_review.hpp"
+#include <config_store/store_instance.hpp>
+#include "farm_name.hpp"
 #include <async_job/async_job.hpp>
 #include <http/socket_connection_factory.hpp>
 #include <json_encode.h>
@@ -31,22 +33,31 @@ private:
     std::string_view remaining;
 };
 
-void post(const Result &result) {
-    const std::string_view filename(result.filename);
+bool receipt_path(const std::string_view filename, char (&path)[64]) {
     const auto extension = filename.rfind('.');
     if (extension == filename.npos) {
-        return;
+        return false;
     }
     const auto stem = filename.substr(0, extension);
     constexpr std::string_view marker = "_mgmt-";
     const auto pos = stem.rfind(marker);
     if (pos == stem.npos || pos == 0) {
-        return;
+        return false;
     }
     const auto digits = stem.substr(pos + marker.size());
     uint32_t item_id = 0;
     const auto [end, error] = std::from_chars(digits.begin(), digits.end(), item_id);
     if (error != std::errc {} || !item_id || end != digits.end()) {
+        return false;
+    }
+    snprintf(path, sizeof(path), "/api/v1/inventory/%lu/build-receipts", static_cast<unsigned long>(item_id));
+    return true;
+}
+
+void post(const Result &result, bool report) {
+    const std::string_view filename(result.filename);
+    char path[64] = "/api/v1/print-runs";
+    if (!report && !receipt_path(filename, path)) {
         return;
     }
     serial_nr_t serial {};
@@ -54,8 +65,6 @@ void post(const Result &result) {
         return;
     }
 
-    char path[64];
-    snprintf(path, sizeof(path), "/api/v1/inventory/%lu/build-receipts", static_cast<unsigned long>(item_id));
     char planned[32] {}, completed[48] {};
     if (result.planned) {
         snprintf(planned, sizeof(planned), ",\"planned\":%d", result.planned);
@@ -64,9 +73,18 @@ void post(const Result &result) {
         snprintf(completed, sizeof(completed), ",\"completed_at\":%lld", static_cast<long long>(result.completed_at));
     }
     JSONIFY_STR(filename);
+    auto hostname = config_store().hostname.get();
+    normalize_printer_name(hostname.data());
+    const std::string_view name(hostname.data());
+    JSONIFY_STR(name);
     char body[640];
-    const int n = snprintf(body, sizeof(body),
-        "{\"print_result\":{\"printer\":\"%s\",\"job_id\":%u,\"filename\":\"%.*s\",\"good_count\":%d%s%s}}",
+    const int n = report ? snprintf(body, sizeof(body),
+        R"({"printer":"%s","printer_name":"%.*s","job_id":%u,"filename":"%.*s","outcome":"%s","reason":"%s","cancelled":%d,"elapsed_s":%lu,"progress":%u,"filament_mm":%ld%s%s})",
+        serial.data(), int(name_escaped.size()), name_escaped.data(), static_cast<unsigned>(result.job_id), int(filename_escaped.size()), filename_escaped.data(),
+        result.aborted ? "aborted" : "finished", result.reason, result.cancelled, static_cast<unsigned long>(result.elapsed_s),
+        static_cast<unsigned>(result.progress), static_cast<long>(result.filament_mm), planned, completed)
+        : snprintf(body, sizeof(body),
+        R"({"print_result":{"printer":"%s","job_id":%u,"filename":"%.*s","good_count":%d%s%s}})",
         serial.data(), static_cast<unsigned>(result.job_id), int(filename_escaped.size()), filename_escaped.data(),
         result.count, planned, completed);
     if (n < 0 || static_cast<size_t>(n) >= sizeof(body)) {
@@ -89,19 +107,30 @@ void post(const Result &result) {
     }
 }
 
-} // namespace
-
-void send_confirmed(const Result &result) {
-    // Isolate network waits from the shared G-code/file worker. The GUI is the sole producer.
+// Both submissions originate on the GUI thread. Keep separate slots so an
+// in-flight run log cannot suppress the operator's inventory receipt.
+void submit(const Result &result, bool report) {
     static AsyncJobExecutor network_worker;
-    static AsyncJob job;
-    static std::optional<Result> sending;
-    if (!job.is_active()) {
-        sending = result;
-        job.issue([](AsyncJobExecutionControl &) {
-            post(*sending);
-            sending.reset();
+    struct Slot {
+        AsyncJob job;
+        Result value {};
+    };
+    static Slot slots[2];
+    auto &slot = slots[report];
+    if (!slot.job.is_active()) {
+        slot.value = result;
+        slot.job.issue([report](AsyncJobExecutionControl &) {
+            post(slots[report].value, report);
         }, network_worker);
     }
+}
+} // namespace
+
+void send_report(const Result &result) {
+    submit(result, true);
+}
+
+void send_confirmed(const Result &result) {
+    submit(result, false);
 }
 } // namespace print_review

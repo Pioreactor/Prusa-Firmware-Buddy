@@ -19,6 +19,12 @@ struct Result {
     time_t completed_at = -1;
     int planned = 0; // Zero means no reliable declaration.
     int count = 0;
+    int cancelled = 0;
+    uint32_t elapsed_s = 0;
+    uint8_t progress = 0;
+    bool aborted = false;
+    int32_t filament_mm = -1;
+    const char *reason = "";
 
     uint16_t maximum_good_count() const { return planned > 0 ? planned : UINT16_MAX; }
 };
@@ -41,9 +47,11 @@ inline int filename_quantity(std::string_view filename) {
 // Only the completed job currently awaiting operator input can be confirmed.
 class Store {
 public:
-    void begin() {
+    void begin(float extruded = -1) {
         std::lock_guard lock(mutex);
         pending.reset();
+        report_pending = false;
+        initial_mm = extruded;
         declared = 0;
     }
 
@@ -52,7 +60,11 @@ public:
         declared = declared == 0 && count > 0 && count <= buddy::CancelObject::max_object_count ? count : -1;
     }
 
-    void finish(Result result, const buddy::CancelObject::State &objects) {
+    void finish(Result result, const buddy::CancelObject::State &objects, float extruded = -1) {
+        result.cancelled = static_cast<int>(objects.cancelled_objects.count());
+        if (initial_mm >= 0 && extruded >= initial_mm) {
+            result.filament_mm = static_cast<int32_t>(extruded - initial_mm);
+        }
         // object_count alone is a high-water mark. Sparse object IDs can inflate it.
         const int named = filename_quantity(result.filename);
         const int planned = declared == 0 ? named : declared;
@@ -60,20 +72,30 @@ public:
                                               : objects.object_count == declared && (!named || named == declared);
         if (planned > 0 && consistent && (objects.cancelled_objects >> planned).none()) {
             result.planned = planned;
-            result.count = planned - static_cast<int>(objects.cancelled_objects.count());
+            result.count = result.aborted ? 0 : planned - result.cancelled;
         }
         std::lock_guard lock(mutex);
         pending = result;
+        report_pending = true;
+    }
+
+    std::optional<Result> take_report(uint16_t id) {
+        std::lock_guard lock(mutex);
+        if (!report_pending || !pending || pending->job_id != id) {
+            return std::nullopt;
+        }
+        report_pending = false;
+        return pending;
     }
 
     std::optional<Result> for_job(uint16_t id) {
         std::lock_guard lock(mutex);
-        return pending && pending->job_id == id ? pending : std::nullopt;
+        return pending && !pending->aborted && pending->job_id == id ? pending : std::nullopt;
     }
 
     std::optional<Result> confirm(uint16_t id, int count) {
         std::lock_guard lock(mutex);
-        if (!pending || pending->job_id != id || count < 0 || count > pending->maximum_good_count()) {
+        if (!pending || pending->aborted || pending->job_id != id || count < 0 || count > pending->maximum_good_count()) {
             return std::nullopt;
         }
         pending->count = count;
@@ -82,10 +104,13 @@ public:
 
 private:
     freertos::Mutex mutex;
+    bool report_pending = false;
+    float initial_mm = -1;
     int declared = 0;
     std::optional<Result> pending;
 };
 
+void send_report(const Result &result);
 void send_confirmed(const Result &result);
 
 inline Store &store() {
