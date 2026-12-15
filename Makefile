@@ -1,4 +1,5 @@
-PILOT_VERSION := -PILOT+$(shell git rev-list --count HEAD)
+PILOT_BUILD ?= $(shell git rev-list --count HEAD)
+PILOT_VERSION := -PILOT+$(PILOT_BUILD)
 
 .PHONY: coreone mk4 xl test-review
 coreone: ESP_DIR := scratch/stock
@@ -14,7 +15,7 @@ coreone mk4 xl:
 	.venv/bin/python utils/build.py --build-dir build/pilot --skip-bootstrap --preset $@ --build-type release --bootloader yes \
 	  --version-suffix=$(PILOT_VERSION) --version-suffix-short=$(PILOT_VERSION) \
 	  --toolchain cmake/AnyGccArmNoneEabi.cmake --no-store-output \
-	  -DPILOT_RELEASE_ESP_DIR:PATH="$(CURDIR)/$(ESP_DIR)" $(XL_RESOURCES)
+	  -DBUILD_NUMBER:STRING=$(PILOT_BUILD) -DPILOT_RELEASE_ESP_DIR:PATH="$(CURDIR)/$(ESP_DIR)" $(XL_RESOURCES)
 
 test-review:
 	PATH="$(CURDIR)/.dependencies/cmake-3.28.3/bin:$(CURDIR)/.venv/bin:$(PATH)" \
