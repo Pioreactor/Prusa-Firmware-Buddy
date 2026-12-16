@@ -375,3 +375,39 @@ TEST_CASE("DoNotEnforceCapture_ScopeLock", "[window]") {
         REQUIRE(win.HasEnforcedCapture());
     }
 }
+
+TEST_CASE("Stopped screen knob navigation after a modal selection", "[window][knob]") {
+    MockScreen screen;
+    Screens::Access()->Set(&screen);
+    struct Button : window_t {
+        using window_t::window_t;
+        bool clicked = false;
+        void windowEvent(window_t *, GUI_event_t event, void *) override {
+            if (event == GUI_event_t::CLICK) {
+                clicked = true;
+            }
+        }
+    };
+    Button reprint(&screen, Rect16(10, 10, 10, 10));
+    Button home(&screen, Rect16(30, 10, 10, 10));
+    reprint.Enable();
+    home.Enable();
+    home.SetFocus();
+    {
+        MockMsgBox dialog(GuiDefaults::RectScreen);
+        dialog.SetFocus();
+        REQUIRE(dialog.IsFocused());
+    }
+
+    // Capture returns automatically, but the dialog owned the focus.
+    REQUIRE(screen.GetCapturedWindow() == &screen);
+    REQUIRE_FALSE(send_knob(screen, -1));
+    home.SetFocus();
+    REQUIRE(send_knob(screen, -1));
+    REQUIRE(reprint.IsFocused());
+    REQUIRE(send_knob(screen, 1));
+    REQUIRE(home.IsFocused());
+    screen.WindowEvent(&screen, GUI_event_t::CLICK, nullptr);
+    REQUIRE(home.clicked);
+    REQUIRE_FALSE(reprint.clicked);
+}

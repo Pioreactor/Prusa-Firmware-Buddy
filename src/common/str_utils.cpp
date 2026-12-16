@@ -1,3 +1,4 @@
+#include <optional>
 #include "str_utils.hpp"
 
 #include <string.h>

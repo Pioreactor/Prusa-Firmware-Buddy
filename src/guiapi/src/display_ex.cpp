@@ -7,7 +7,7 @@
 #include <img_resources.hpp>
 #include <bsod.h>
 #include <sys/fcntl.h>
-#include <sys/unistd.h>
+#include <unistd.h>
 #include <logging/log.hpp>
 #include <utils/byte_utils.hpp>
 #include <gui/qoi_decoder.hpp>

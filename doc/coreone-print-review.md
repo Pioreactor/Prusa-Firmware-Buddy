@@ -62,7 +62,8 @@ Use a one-SKU test file with six objects and an explicit `M486 T6`. After each o
 | Dismiss | Reprint, adjust the count, then hold and release the knob and choose **Done**. | No row for the dismissed run. Earlier results survive. |
 | Missing metadata | Print a file without an explicit total or quantity token, using the same item-ID suffix. | The screen starts at **0**. Turn up to the inspected count and press. On-hand increases by the confirmed count. |
 | Abort | Cancel two objects, resume one, then stop the file and choose Bed adhesion. | One aborted run with cancelled=1 and the reason. No inventory receipt or stock change. |
-| Skip reason | Stop another print and select Skip. | One aborted run with a NULL reason. |
+| Knob after abort | Stop a file and choose Layer shift. Turn left, turn right, then press the knob. | Home starts selected. Focus moves to Reprint and back to Home. Pressing exits to Home. |
+| Skip reason | Stop another print and select Skip. | One aborted run with a NULL reason. Press the knob to return Home. |
 | Skip count | Finish a six-part plate with two cancellations and dismiss the review. | One finished run with cancelled=2 and no receipt. |
 
 Check that the summary text fits, knob focus is visible, Done and Reprint remain reachable, and the reported serial, filename, job ID and UTC end time agree with the pilot. The unsigned image requires a printer configured to accept custom firmware. [Prusa custom firmware guidance](https://help.prusa3d.com/article/flashing-custom-firmware-core-one-l-core-one-mk4-s-mk3-9-s-mk3-5-s_814967)

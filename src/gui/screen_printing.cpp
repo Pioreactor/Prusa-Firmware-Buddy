@@ -317,6 +317,8 @@ void screen_printing_data_t::windowEvent(window_t *sender, GUI_event_t event, vo
             if (auto result = print_review::store().take_report(marlin_vars().job_id)) {
                 if (result->aborted) {
                     result->reason = stop_reason();
+                    // The modal menu can leave the stopped screen without knob focus.
+                    buttons[std::to_underlying(BtnSocket::Right)].SetFocus(); // Home
                 }
                 print_review::send_report(*result);
             }
