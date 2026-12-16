@@ -176,7 +176,7 @@ target_include_directories(
   )
 add_catch_test(encoded_filament_tests)
 
-add_executable(print_review_tests print_review_tests.cpp)
+add_executable(print_review_tests print_review_tests.cpp m601_dock_tests.cpp)
 target_include_directories(print_review_tests PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(print_review_tests freertos-mock)
 add_catch_test(print_review_tests)

@@ -353,6 +353,11 @@ void resume_loop() {
             resume.active_tool = state_buf.toolchanger.tool_nr;
         }
 #endif
+#if PRINTER_IS_PRUSA_XL() && HAS_TOOL_CRASH_RECOVERY()
+        if (state_buf.planner.was_paused) {
+            resume.dock.restore(state_buf.toolchanger.m601_dock, PhysicalToolIndex::count);
+        }
+#endif
         marlin_server::set_resume_data(&resume);
 
         // Set sdpos
@@ -825,6 +830,9 @@ void panic_loop() {
                 tc.tool,
                 [](PhysicalToolIndex t) -> uint8_t { return t.to_raw(); },
                 [](NoTool) -> uint8_t { return PrusaToolChanger::MARLIN_NO_TOOL_PICKED; });
+    #if PRINTER_IS_PRUSA_XL()
+            state_buf.toolchanger.m601_dock = marlin_server::get_resume_data()->dock.snapshot();
+    #endif
             state_buf.toolchanger.return_type = tc.return_type;
             state_buf.toolchanger.return_pos = tc.return_pos;
         }

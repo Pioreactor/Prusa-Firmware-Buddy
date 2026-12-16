@@ -19,7 +19,7 @@
  */
 
 void GcodeSuite::M601() {
-    marlin_server::print_pause();
+    marlin_server::print_pause(marlin_server::PauseSource::M601);
 }
 
 /**

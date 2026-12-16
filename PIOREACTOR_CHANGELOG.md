@@ -6,6 +6,12 @@ Pioreactor builds custom firmware for its production Prusa CORE One, MK4 and XL 
 
 Keep the changelog in the firmware repository and on the Vault page in sync. Add the newest entry first. For each upstream update, record the old and new Prusa tags, link the upstream release notes, and identify any Pioreactor changes carried forward, revised or retired. Include the fork commit and the models verified.
 
+### 2026-12-16 — Dock the XL tool during M601 insert pauses
+
+**Upstream base** Prusa v8.0.3. 8.0.3-PILOT+17116. Physical verification pending.
+
+- On a homed XL with the toolchanger enabled, M601 docks the active tool and returns the empty carriage to the rear pause position. Resume picks up the same physical tool before reheating. Touchscreen pauses, Connect pauses and M600 retain their existing behaviour.
+
 ### 2026-12-16 — Restore knob control after stopping a print
 
 **Upstream base** Prusa v8.0.3. 8.0.3-PILOT+17115. Physical verification pending for CORE One, MK4 and XL.

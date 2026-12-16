@@ -517,6 +517,12 @@ namespace {
 #endif
 
     void process_pausing_begin_state(Pause_Type type) {
+#if PRINTER_IS_PRUSA_XL()
+        // Errors and crash recovery can enter here without print_pause().
+        if (type == Pause_Type::Crash || server.print_state != State::Pausing_Begin) {
+            server.resume.dock = {};
+        }
+#endif
         if (!server.print_is_serial) {
             switch (type) {
 
@@ -1724,12 +1730,15 @@ void print_exit(void) {
     }
 }
 
-void print_pause(void) {
+void print_pause([[maybe_unused]] PauseSource source) {
     print_state.resume_pending = false;
 
     switch (server.print_state) {
     case State::Printing:
     case State::Finishing_WaitIdle:
+#if PRINTER_IS_PRUSA_XL()
+        server.resume.dock.begin(source);
+#endif
         server.print_state = State::Pausing_Begin;
         break;
 
@@ -2591,6 +2600,18 @@ static void _server_print_loop(void) {
 #if HAS_INDX()
             // Park the tool to its dock after pausing
             tool_change(NoTool {}, tool_return_t::no_return);
+#elif PRINTER_IS_PRUSA_XL()
+            auto &dock = server.resume.dock;
+            if (dock.take_request(prusa_toolchanger.is_toolchanger_enabled(), all_axes_homed())) {
+                if (const auto tool = PhysicalToolIndex::currently_selected_opt()) {
+                    dock.tool = tool->to_raw();
+                    // Bring the empty carriage back out of the toolchange area.
+                    if (!tool_change(NoTool {}, tool_return_t::to_current)) {
+                        print_state.resume_pending = false;
+                    }
+                    break; // Wait for the return move before reporting Paused.
+                }
+            }
 #endif
             server.print_state = State::Paused;
         }
@@ -3333,7 +3354,19 @@ void resuming_begin(void) {
     modbedMaxTempErrorChecker.reset();
 #endif /*HAS_REMOTE_BED()*/
 
-#if HAS_INDX()
+#if PRINTER_IS_PRUSA_XL()
+    auto &dock = server.resume.dock;
+    if (dock.tool) {
+        const auto tool = PhysicalToolIndex::from_raw(*dock.tool);
+        if (!tool_change(tool, tool_return_t::no_return) || PhysicalToolIndex::currently_selected_opt() != tool) {
+            if (server.print_state == State::Resuming_Begin) {
+                server.print_state = State::Paused;
+            }
+            return;
+        }
+        dock.tool.reset();
+    }
+#elif HAS_INDX()
     // Pick the tool from its dock before setting temperatures.
     // Inactive tools don't accept temperatures and won't heat up.
     //

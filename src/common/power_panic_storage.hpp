@@ -161,6 +161,8 @@ struct state_toolchanger_t {
     #if HAS_INDX()
     PrusaToolChanger::ToolchangePhase phase : 8; ///< Toolchange phase if PP hit mid-toolchange
     uint32_t : 8; ///< Padding to keep the structure size aligned to 32 bit
+    #elif PRINTER_IS_PRUSA_XL()
+    uint16_t m601_dock;
     #else
     uint32_t : 16; ///< Padding to keep the structure size aligned to 32 bit
     #endif

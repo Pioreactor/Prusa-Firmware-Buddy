@@ -1,6 +1,7 @@
 // marlin_server.hpp
 #pragma once
 
+#include "m601_dock.hpp"
 #include <optional>
 #include <atomic>
 
@@ -139,6 +140,9 @@ bool is_processing();
 bool print_preview();
 
 struct resume_state_t {
+#if PRINTER_IS_PRUSA_XL()
+    M601Dock dock;
+#endif
     xyze_pos_t pos = {}; // resume position for unpark_head
     StrongIndexArray<int16_t, PhysicalToolIndex::count, PhysicalToolIndex, PhysicalToolIndex::to_raw_static> nozzle_temp; // target nozzle temperatures
     uint8_t fan_speed = 0; // resume fan speed
@@ -149,7 +153,7 @@ struct resume_state_t {
 };
 
 //
-void print_pause();
+void print_pause(PauseSource source = PauseSource::Other);
 
 // return true if the printer is currently aborting or already aborted the print
 bool aborting_or_aborted();
