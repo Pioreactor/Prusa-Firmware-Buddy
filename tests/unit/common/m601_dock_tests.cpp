@@ -36,3 +36,15 @@ TEST_CASE("Paused XL restores the physical pickup target without repeating the d
     dock.restore(0, 5);
     REQUIRE_FALSE(dock.tool);
 }
+
+TEST_CASE("Only pending homed XL M601 pauses increase bed clearance") {
+    M601Dock dock;
+    dock.begin(PauseSource::Other);
+    REQUIRE(dock.park_clearance(20, true) == 20);
+    dock.begin(PauseSource::M601);
+    REQUIRE(dock.park_clearance(20, false) == 20);
+    REQUIRE(dock.park_clearance(20, true) == 100);
+    REQUIRE(dock.park_clearance(120, true) == 120);
+    REQUIRE(dock.take_request(true, true));
+    REQUIRE(dock.park_clearance(20, true) == 20);
+}

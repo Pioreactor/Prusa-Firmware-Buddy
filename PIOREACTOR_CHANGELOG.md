@@ -6,6 +6,10 @@ Pioreactor builds custom firmware for its production Prusa CORE One, MK4 and XL 
 
 Keep the changelog in the firmware repository and on the Vault page in sync. Add the newest entry first. For each upstream update, record the old and new Prusa tags, link the upstream release notes, and identify any Pioreactor changes carried forward, revised or retired. Include the fork commit and the models verified.
 
+### 2026-12-17 — More clearance for XL insert pauses
+
+On a homed XL, M601 requests 100 mm of clearance above the higher of the current Z and highest printed layer before parking. The existing Z travel limit still applies. Physical pause and resume checks are pending.
+
 ### 2026-12-17 — Standalone MK3.5
 
 Added `make mk3.5` on Prusa v9.2.0 with good-part review, direct MGMT reporting, printer names and cancellation reasons. Local Connect enrollment and physical verification are pending.

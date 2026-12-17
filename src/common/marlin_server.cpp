@@ -3542,6 +3542,12 @@ static void lift_head() {
         height = Z_NOZZLE_PARK_RISE_M600;
     }
 
+#if PRINTER_IS_PRUSA_XL()
+    if (server.print_state == State::Pausing_WaitIdle && !crash_s.did_trigger()) {
+        height = server.resume.dock.park_clearance(height, all_axes_homed());
+    }
+#endif
+
     float target_z = std::max(current_position.z, planner.max_printed_z) + height;
 
 #ifdef Z_NOZZLE_PARK_POINT_MIN

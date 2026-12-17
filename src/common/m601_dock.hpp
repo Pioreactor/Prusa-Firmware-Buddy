@@ -17,6 +17,10 @@ struct M601Dock {
         requested = source == PauseSource::M601;
     }
 
+    float park_clearance(float normal, bool homed) const {
+        return requested && homed && normal < 100.0f ? 100.0f : normal;
+    }
+
     bool take_request(bool enabled, bool homed) {
         const bool dock = requested && enabled && homed;
         requested = false;
