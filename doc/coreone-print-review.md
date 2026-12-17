@@ -1,4 +1,4 @@
-# CORE One, MK4 and XL print review pilot
+# CORE One, MK4, MK3.5 and XL print review pilot
 
 The firmware base is [Prusa v9.2.0](https://github.com/prusa3d/Prusa-Firmware-Buddy/releases/tag/v9.2.0), commit `cf37f497cc034886fbd0d87f95111f624ae99c1c`. Physical verification of this version is pending.
 
@@ -6,7 +6,7 @@ On 2026-12-09, Cameron confirmed the print-count pilot worked on physical CORE O
 
 ## Build
 
-On this prepared Apple Silicon checkout, run `make coreone mk4 xl` to build all three releases sequentially with bootloaders. Each unsigned image is written to `build/pilot/<model>_release_boot/firmware.bbf`. Run `make test-review` for the review and JSON host tests. Run `make test-connect` for the Connect, planner and registration host tests.
+On this prepared Apple Silicon checkout, run `make coreone mk4 xl` for the Local Connect models and `make mk3.5` for the standalone MK3.5. Each unsigned image includes its bootloader and is written to `build/pilot/<model>_release_boot/firmware.bbf`. Run `make test-review` for the review and JSON host tests. Run `make test-connect` for the Connect, planner and registration host tests.
 
 On a host supported by the upstream bootstrap, use `python utils/build.py --preset coreone --build-type release --bootloader yes`. For this Mac, the Makefile uses Python 3.12 in `.venv`, the upstream requirements, upstream Ninja and CMake dependencies, and Arm GNU Toolchain 13.3.Rel1 extracted under `scratch/arm-gnu-toolchain-13.3.rel1-darwin-arm64-arm-none-eabi`. The upstream bootstrap supplied the CORE One bootloader and MMU image. Its ESP8266 SDK does not support Darwin arm64.
 
@@ -16,9 +16,16 @@ Use the matching stock BBFs from the linked Prusa release. Verify each SHA-256 b
 | --- | --- | --- |
 | coreone | `COREONE_COREONE+GEN2_firmware_9.2.0.bbf` | `27643c619252b48e5199718afd7074a9781561570f48e2076137dea6d9f31238` |
 | mk4 | `MK4_MK4S_MK3.9_MK3.9S_firmware_9.2.0.bbf` | `7e37c870c63974814dc984903360b04adc69b4868cff4f4ed50dcb5d01751341` |
+| mk3.5 | `MK3.5_MK3.5S_firmware_9.2.0.bbf` | `6343d5083e1205f38e98145056c31be67f0606be4e07d30ce770eea3f3c18654` |
 | xl | `XL_XL+_firmware_9.2.0.bbf` | `0e219a3eb42cadb206ce9edab827720031a6d2945c947a0a6decda0c0deb7ad4` |
 
-In each empty `scratch/v9.2.0/<model>/` directory, run `../../../.venv/bin/python ../../../utils/unpack_bbf.py --input-file /path/to/stock.bbf`. Copy the files from `resources.tar` under `/esp/` and, where present, `/puppies/` into that same directory by basename. All three targets use the release Wi-Fi images. CORE One also uses the stock ANFC and xBuddy extension images, and XL uses the stock Dwarf, modular bed, CAN, tool offset sensor and heater controller images.
+In each empty `scratch/v9.2.0/<model>/` directory, run `../../../.venv/bin/python ../../../utils/unpack_bbf.py --input-file /path/to/stock.bbf`. Copy the files from `resources.tar` under `/esp/` and, where present, `/puppies/` into that same directory by basename. All four targets use the release Wi-Fi images. CORE One also uses the stock ANFC and xBuddy extension images, and XL uses the stock Dwarf, modular bed, CAN, tool offset sensor and heater controller images.
+
+## Standalone MK3.5
+
+Run `make mk3.5`. Use `build/pilot/mk3.5_release_boot/firmware.bbf` for the MK3.5. Its BBF identifies the printer by type 1, version 3 and subversion 5. The MK4 shares type 1 but uses version 4.
+
+The MK3.5 is outside the Local Connect publishing workflow. Use a USB file for the bench checks below and cancel objects from Tune. The review runs on the printer. Receipts and run reports go directly to MGMT when the printer can reach `mgmt.local`. Defer remote cancellation checks until enrollment.
 
 ## Original MK4
 

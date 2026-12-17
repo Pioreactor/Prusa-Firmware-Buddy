@@ -1,9 +1,10 @@
 PILOT_BUILD ?= $(shell git rev-list --count HEAD)
 PILOT_VERSION := -PILOT+$(PILOT_BUILD)
 
-.PHONY: coreone mk4 xl test-review
+PILOT_MODELS := coreone mk4 xl mk3.5
+.PHONY: $(PILOT_MODELS) test-review
 STOCK_DIR := $(CURDIR)/scratch/v$(shell cat version.txt)
-coreone mk4 xl: MODEL_DIR = $(STOCK_DIR)/$@
+$(PILOT_MODELS): MODEL_DIR = $(STOCK_DIR)/$@
 coreone: AUX_RESOURCES = -DANFC_BINARY_PATH:FILEPATH="$(MODEL_DIR)/fw-anfc.bin" \
   -DXBUDDY_EXTENSION_BINARY_PATH:FILEPATH="$(MODEL_DIR)/fw-xbuddy-extension.bin"
 xl: AUX_RESOURCES = -DDWARF_BINARY_PATH:FILEPATH="$(MODEL_DIR)/fw-dwarf.bin" \
@@ -11,7 +12,7 @@ xl: AUX_RESOURCES = -DDWARF_BINARY_PATH:FILEPATH="$(MODEL_DIR)/fw-dwarf.bin" \
   -DXL_CAN_BINARY_PATH:FILEPATH="$(MODEL_DIR)/fw-xl_can.bin" \
   -DTOOL_OFFSET_SENSOR_BINARY_PATH:FILEPATH="$(MODEL_DIR)/fw-tool_offset_sensor.bin" \
   -DHTCONTROLLER_BINARY_PATH:FILEPATH="$(MODEL_DIR)/fw-htcontroller.bin"
-coreone mk4 xl:
+$(PILOT_MODELS):
 	PATH="$(CURDIR)/scratch/arm-gnu-toolchain-13.3.rel1-darwin-arm64-arm-none-eabi/bin:$(CURDIR)/.venv/bin:$(PATH)" \
 	.venv/bin/python utils/build.py --build-dir build/pilot --skip-bootstrap --preset $@ --build-type release --bootloader yes \
 	  --version-suffix=$(PILOT_VERSION) --version-suffix-short=$(PILOT_VERSION) \

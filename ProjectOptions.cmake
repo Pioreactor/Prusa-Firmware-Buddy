@@ -354,7 +354,7 @@ set_feature_for_printers_master_board(
   "COREONEL"
   "COREONEL_INDX"
   )
-set_feature_for_printers_master_board(HAS_PRINT_REVIEW "MK4" "COREONE" "XL")
+set_feature_for_printers_master_board(HAS_PRINT_REVIEW "MK4" "MK3.5" "COREONE" "XL")
 set_feature_for_printers(HAS_PRECISE_HOMING "MK4" "MK3.5")
 set_feature_for_printers(
   HAS_SELFTEST_DEPENDENCIES "COREONE" "COREONEL" "COREONE_INDX" "COREONEL_INDX" "XL"
