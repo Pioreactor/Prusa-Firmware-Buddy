@@ -6,6 +6,13 @@ Pioreactor builds custom firmware for its production Prusa CORE One, MK4 and XL 
 
 Keep the changelog in the firmware repository and on the Vault page in sync. Add the newest entry first. For each upstream update, record the old and new Prusa tags, link the upstream release notes, and identify any Pioreactor changes carried forward, revised or retired. Include the fork commit and the models verified.
 
+### 2026-12-17 — Prusa v9.2.0
+
+Merged [Prusa v9.2.0](https://github.com/prusa3d/Prusa-Firmware-Buddy/releases/tag/v9.2.0) over v8.0.3 in Pioreactor commit `d03211bf2`. Physical checks are pending for CORE One, MK4 and both XL tool configurations.
+
+- Retained good-part review, MGMT receipts and run reports, printer names, stop reasons and knob focus, per-object reasons from the printer and Connect, and XL M601 tool docking and recovery.
+- Selected stock Wi-Fi and peripheral firmware by upstream version and model. CORE One now uses the release ANFC and xBuddy extension images alongside the custom mainboard firmware.
+
 ### 2026-12-16 — Dock the XL tool during M601 insert pauses
 
 **Upstream base** Prusa v8.0.3. 8.0.3-PILOT+17116. Physical verification pending.

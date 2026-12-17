@@ -1,30 +1,36 @@
 # CORE One, MK4 and XL print review pilot
 
-The firmware base is Prusa v8.0.3, commit `7d9a6f1e13e723d64ddd2cb475d33060731418a8`. The configured pilot is COREONE_01. Its installed version could not be read on the office network.
+The firmware base is [Prusa v9.2.0](https://github.com/prusa3d/Prusa-Firmware-Buddy/releases/tag/v9.2.0), commit `cf37f497cc034886fbd0d87f95111f624ae99c1c`. Physical verification of this version is pending.
 
 On 2026-12-09, Cameron confirmed the print-count pilot worked on physical CORE One, MK4 and XL printers. The XL two- and five-tool configurations share one firmware image.
 
 ## Build
 
-On this prepared Apple Silicon checkout, run `make coreone`. It calls upstream `utils/build.py` for the CORE One release with bootloader packaging. Run `make test-review` for the review and JSON host tests. Run `make test-connect` for the Connect, planner and registration host tests.
+On this prepared Apple Silicon checkout, run `make coreone mk4 xl` to build all three releases sequentially with bootloaders. Each unsigned image is written to `build/pilot/<model>_release_boot/firmware.bbf`. Run `make test-review` for the review and JSON host tests. Run `make test-connect` for the Connect, planner and registration host tests.
 
 On a host supported by the upstream bootstrap, use `python utils/build.py --preset coreone --build-type release --bootloader yes`. For this Mac, the Makefile uses Python 3.12 in `.venv`, the upstream requirements, upstream Ninja and CMake dependencies, and Arm GNU Toolchain 13.3.Rel1 extracted under `scratch/arm-gnu-toolchain-13.3.rel1-darwin-arm64-arm-none-eabi`. The upstream bootstrap supplied the CORE One bootloader and MMU image. Its ESP8266 SDK does not support Darwin arm64.
 
-The Mac build takes three unchanged Wi-Fi inputs from the [official CORE One v8.0.3 release](https://github.com/prusa3d/Prusa-Firmware-Buddy/releases/tag/v8.0.3). Verify the stock `COREONE_COREONE+GEN2_firmware_8.0.3.bbf` SHA-256 is `9b35184fc11f4a8d9457bf4d7898d932f7b883bd480a8c3081e787db55727c3a`. Unpack it with `utils/unpack_bbf.py` and place the resources tarball's `/esp/bootloader.bin`, `/esp/partition-table.bin`, and `/esp/uart_wifi.bin` directly in `scratch/stock/`. Use the corresponding release assets when rebasing to another version.
+Use the matching stock BBFs from the linked Prusa release. Verify each SHA-256 before unpacking. The Makefile reads the upstream version from `version.txt` and uses a separate directory for each model.
+
+| Model | Official file | SHA-256 |
+| --- | --- | --- |
+| coreone | `COREONE_COREONE+GEN2_firmware_9.2.0.bbf` | `27643c619252b48e5199718afd7074a9781561570f48e2076137dea6d9f31238` |
+| mk4 | `MK4_MK4S_MK3.9_MK3.9S_firmware_9.2.0.bbf` | `7e37c870c63974814dc984903360b04adc69b4868cff4f4ed50dcb5d01751341` |
+| xl | `XL_XL+_firmware_9.2.0.bbf` | `0e219a3eb42cadb206ce9edab827720031a6d2945c947a0a6decda0c0deb7ad4` |
+
+In each empty `scratch/v9.2.0/<model>/` directory, run `../../../.venv/bin/python ../../../utils/unpack_bbf.py --input-file /path/to/stock.bbf`. Copy the files from `resources.tar` under `/esp/` and, where present, `/puppies/` into that same directory by basename. All three targets use the release Wi-Fi images. CORE One also uses the stock ANFC and xBuddy extension images, and XL uses the stock Dwarf, modular bed, CAN, tool offset sensor and heater controller images.
 
 ## Original MK4
 
 For single-material plates on the original MK4, run `make mk4` from the same checkout. The upstream MK4 release preset selects the xBuddy board and the MK4 bootloader. The unsigned image is `build/pilot/mk4_release_boot/firmware.bbf`. Use the same filename convention and bench checks below for both printers.
 
-The Mac build reads its Wi-Fi resources from `scratch/stock-mk4/`. To prepare that directory, verify the official v8.0.3 asset `MK4_MK4S_MK3.9_MK3.9S_firmware_8.0.3.bbf` against SHA-256 `e696eafe28060c0297c1d869cc60d8069e1a5f64ababef79d4e7a8306bb9611b`. Unpack it there with `utils/unpack_bbf.py`, then copy the same three files listed above from its resources tarball into that directory. The two Make targets select their respective printer's assets.
-
 ## XL with two or five toolheads
 
 Run `make xl` on this checkout. Both printers use `build/pilot/xl_release_boot/firmware.bbf`. The XL mainboard counts enabled tools at runtime. Counts are per printed object on a one-SKU plate, including when several tools contribute to the same object.
 
-Prepare `scratch/stock-xl/` from the official v8.0.3 `XL_XL+_firmware_8.0.3.bbf` (SHA-256 `0b47fea987c858fb61b82445c88bd504ebb4bfb491b9ecbcca8d33aadb137fe6`). Unpack with `utils/unpack_bbf.py` and copy the files from the resources tarball's `/esp/` and `/puppies/` directories into `scratch/stock-xl/` by basename. The build embeds these release binaries alongside the customized XL mainboard application.
-
 On each XL, use the physical acceptance checks below. On the two-tool machine, use both tools on the same SKU. On the five-tool machine, check that all five material rows and the prime-tower row fit below the count when the slicer reports them. Confirm that each receipt appears under the corresponding XL's serial number in MGMT.
+
+Check that an M601 insert pause docks the active tool on a homed multi-tool XL, moves the empty carriage back to the rear pause position, and picks up the same tool on resume before reheating. Confirm that a normal touchscreen or Connect pause leaves the tool attached.
 
 ## Collection on the bench
 
