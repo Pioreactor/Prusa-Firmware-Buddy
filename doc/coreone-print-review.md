@@ -37,7 +37,7 @@ Run `make xl` on this checkout. Both printers use `build/pilot/xl_release_boot/f
 
 On each XL, use the physical acceptance checks below. On the two-tool machine, use both tools on the same SKU. On the five-tool machine, check that all five material rows and the prime-tower row fit below the count when the slicer reports them. Confirm that each receipt appears under the corresponding XL's serial number in MGMT.
 
-Check that an M601 insert pause docks the active tool on a homed multi-tool XL, moves the empty carriage back to the rear pause position, and picks up the same tool on resume before reheating. Confirm that a normal touchscreen or Connect pause leaves the tool attached.
+Check that an M601 insert pause docks the active tool on a homed multi-tool XL, leaves the empty carriage at the dock release position (Y425) with up to 180 mm of bed clearance, and picks up the same tool on resume before reheating. Confirm that a normal touchscreen or Connect pause leaves the tool attached.
 
 ## Collection on the bench
 

@@ -2700,11 +2700,11 @@ static void _server_print_loop(void) {
             if (dock.take_request(prusa_toolchanger.is_toolchanger_enabled(), all_axes_homed())) {
                 if (const auto tool = PhysicalToolIndex::currently_selected_opt()) {
                     dock.tool = tool->to_raw();
-                    // Bring the empty carriage back out of the toolchange area.
-                    if (!tool_change(NoTool {}, tool_return_t::to_current)) {
+                    // Leave the empty carriage at SAFE_Y_WITHOUT_TOOL for insert access.
+                    if (!tool_change(NoTool {}, tool_return_t::no_return)) {
                         print_state.resume_pending = false;
                     }
-                    break; // Wait for the return move before reporting Paused.
+                    break; // Recheck planner state before reporting Paused.
                 }
             }
 #endif

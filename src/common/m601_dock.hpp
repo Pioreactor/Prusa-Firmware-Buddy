@@ -18,7 +18,7 @@ struct M601Dock {
     }
 
     float park_clearance(float normal, bool homed) const {
-        return requested && homed && normal < 100.0f ? 100.0f : normal;
+        return requested && homed && normal < 180.0f ? 180.0f : normal;
     }
 
     bool take_request(bool enabled, bool homed) {

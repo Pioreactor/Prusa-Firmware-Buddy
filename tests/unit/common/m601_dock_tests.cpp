@@ -43,8 +43,8 @@ TEST_CASE("Only pending homed XL M601 pauses increase bed clearance") {
     REQUIRE(dock.park_clearance(20, true) == 20);
     dock.begin(PauseSource::M601);
     REQUIRE(dock.park_clearance(20, false) == 20);
-    REQUIRE(dock.park_clearance(20, true) == 100);
-    REQUIRE(dock.park_clearance(120, true) == 120);
+    REQUIRE(dock.park_clearance(20, true) == 180);
+    REQUIRE(dock.park_clearance(200, true) == 200);
     REQUIRE(dock.take_request(true, true));
     REQUIRE(dock.park_clearance(20, true) == 20);
 }
