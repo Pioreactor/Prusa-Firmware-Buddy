@@ -2,9 +2,8 @@ PILOT_BUILD ?= $(shell git rev-list --count HEAD)
 PILOT_VERSION := -PILOT+$(PILOT_BUILD)
 
 .PHONY: coreone mk4 xl test-review
-coreone: ESP_DIR := scratch/stock
-mk4: ESP_DIR := scratch/stock-mk4
-xl: ESP_DIR := scratch/stock-xl
+STOCK_DIR := scratch/v$(shell cat version.txt)
+coreone mk4 xl: ESP_DIR = $(STOCK_DIR)/$@
 xl: XL_RESOURCES = -DDWARF_BINARY_PATH:FILEPATH="$(CURDIR)/$(ESP_DIR)/fw-dwarf.bin" \
   -DMODULARBED_BINARY_PATH:FILEPATH="$(CURDIR)/$(ESP_DIR)/fw-modularbed.bin" \
   -DXL_CAN_BINARY_PATH:FILEPATH="$(CURDIR)/$(ESP_DIR)/fw-xl_can.bin" \
