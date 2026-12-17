@@ -1,6 +1,7 @@
 /// @file
 #include <modbus/modbus.hpp>
 
+#include <array>
 #include <cstdlib>
 #include <crc/crc.hpp>
 #include <modbus/modbus_constants.hpp>

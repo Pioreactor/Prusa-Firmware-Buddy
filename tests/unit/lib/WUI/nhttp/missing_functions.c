@@ -17,11 +17,13 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <string.h>
 #include <lwip/tcpip.h>
 #include <cmsis_os.h>
 
 #include "../../../src/common/filepath_operation.h"
 
+#ifndef __APPLE__
 size_t strlcpy(char *, const char *, size_t);
 
 size_t strlcat(char *dst, const char *src, size_t size) {
@@ -33,6 +35,8 @@ size_t strlcat(char *dst, const char *src, size_t size) {
     strncat(dst + start, src, size - 1 - start);
     return start + strlen(src);
 }
+
+#endif
 
 sys_mutex_t lock_tcpip_core;
 

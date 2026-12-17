@@ -6,7 +6,7 @@ On 2026-12-09, Cameron confirmed the print-count pilot worked on physical CORE O
 
 ## Build
 
-On this prepared Apple Silicon checkout, run `make coreone`. It calls upstream `utils/build.py` for the CORE One release with bootloader packaging. Run `make test-review` for the review and JSON host tests.
+On this prepared Apple Silicon checkout, run `make coreone`. It calls upstream `utils/build.py` for the CORE One release with bootloader packaging. Run `make test-review` for the review and JSON host tests. Run `make test-connect` for the Connect, planner and registration host tests.
 
 On a host supported by the upstream bootstrap, use `python utils/build.py --preset coreone --build-type release --bootloader yes`. For this Mac, the Makefile uses Python 3.12 in `.venv`, the upstream requirements, upstream Ninja and CMake dependencies, and Arm GNU Toolchain 13.3.Rel1 extracted under `scratch/arm-gnu-toolchain-13.3.rel1-darwin-arm64-arm-none-eabi`. The upstream bootstrap supplied the CORE One bootloader and MMU image. Its ESP8266 SDK does not support Darwin arm64.
 

@@ -3,6 +3,7 @@
 // The path length constants live in gui :-(
 #include <buddy/filename_defs.hpp>
 
+#include <algorithm>
 #include <array>
 #include <optional>
 #include <cstdint>

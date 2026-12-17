@@ -948,11 +948,11 @@ tuple<JsonResult, size_t> PreviewRenderer::render(uint8_t *buffer, size_t buffer
     constexpr static size_t encoded_chunk_size = 4;
     constexpr static size_t decoded_chunk_size = 3;
 
-    constexpr static const char *intro = "\"preview\":\"";
-    constexpr static const char *outro = "\",";
-    constexpr static size_t intro_len = strlen(intro);
+    constexpr static char intro[] = "\"preview\":\"";
+    constexpr static char outro[] = "\",";
+    constexpr static size_t intro_len = sizeof(intro) - 1;
     // Ending quote and comma
-    constexpr static size_t outro_len = strlen(outro);
+    constexpr static size_t outro_len = sizeof(outro) - 1;
     // Don't bother with too small buffers to make the code easier. Extra char
     // for trying out there's some preview in there.
     constexpr static size_t min_len = intro_len + outro_len + encoded_chunk_size;

@@ -111,6 +111,7 @@ void lwip_platform_log_info(const char *fmt, ...);
 /* Define random number generator function */
 #define LWIP_RAND() ((u32_t)rand())
 
+#ifndef UNITTESTS
 extern uint8_t __attribute__((section(".ccmram"))) memp_memory_NETBUF_base[];
 extern uint8_t __attribute__((section(".ccmram"))) memp_memory_TCP_SEG_base[];
 extern uint8_t __attribute__((section(".ccmram"))) memp_memory_SYS_TIMEOUT_base[];
@@ -124,6 +125,7 @@ extern uint8_t __attribute__((section(".ccmram"))) memp_memory_PBUF_base[];
 extern uint8_t __attribute__((section(".ccmram"))) memp_memory_PBUF_POOL_base[];
 #endif
 extern uint8_t __attribute__((section(".ccmram"))) memp_memory_TCPIP_MSG_INPKT_base[];
+#endif
 extern uint8_t memp_memory_TCP_PCB_LISTEN_base[];
 extern uint8_t memp_memory_REASSDATA_base[];
 

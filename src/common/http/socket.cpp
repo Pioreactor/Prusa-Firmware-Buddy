@@ -4,6 +4,7 @@
 
 #if defined(__unix__) || defined(__APPLE__) || defined(__WIN32__)
 // TODO: Clean up this hack for unit test sake...
+    #include <cerrno>
     #include <sys/types.h>
     #include <sys/socket.h>
     #include <netinet/in.h>

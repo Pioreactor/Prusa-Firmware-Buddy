@@ -22,3 +22,11 @@ test-review:
 	.venv/bin/python utils/build_tests.py print_review_tests json_tests
 	build/tests/tests/unit/common/print_review_tests
 	build/tests/tests/unit/common/json_tests
+
+.PHONY: test-connect
+test-connect:
+	PATH="$(CURDIR)/.dependencies/cmake-3.28.3/bin:$(CURDIR)/.venv/bin:$(PATH)" \
+	.venv/bin/python utils/build_tests.py connect_tests connect_planner_tests connect_registration_tests
+	build/tests/tests/unit/connect/connect_tests
+	build/tests/tests/unit/connect/connect_planner_tests
+	build/tests/tests/unit/connect/connect_registration_tests
