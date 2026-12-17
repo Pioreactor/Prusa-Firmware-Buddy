@@ -436,6 +436,8 @@ Command Command::parse_json_command(CommandId id, char *body, size_t body_size, 
 #endif
         } else if (is_arg("dialog_id", Type::Primitive)) {
             INT_ARG(DialogAction, uint32_t, dialog_id, ArgDialogId)
+        } else if (is_arg("reason", Type::Primitive)) {
+            INT_ARG(CancelObject, uint8_t, reason, 0)
         } else if (is_arg("id", Type::Primitive)) {
             INT_ARG(CancelObject, uint16_t, id, ArgId)
             INT_ARG(UncancelObject, uint16_t, id, ArgId)

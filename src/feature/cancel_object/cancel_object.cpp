@@ -1,4 +1,8 @@
 #include "cancel_object.hpp"
+#include <option/has_print_review.h>
+#if HAS_PRINT_REVIEW()
+    #include <common/print_review.hpp>
+#endif
 
 #include <algorithm>
 #include <mutex>
@@ -25,7 +29,7 @@ bool CancelObject::is_object_cancelled_nolock(ObjectID obj) const {
     return is_object_cancellable(obj) && state_.cancelled_objects.test(obj);
 }
 
-void CancelObject::set_object_cancelled(ObjectID obj, bool set) {
+void CancelObject::set_object_cancelled(ObjectID obj, bool set, [[maybe_unused]] uint8_t reason) {
     if (!is_object_cancellable(obj)) {
         return;
     }
@@ -38,6 +42,9 @@ void CancelObject::set_object_cancelled(ObjectID obj, bool set) {
 
     state_.objects_revision++;
     state_.cancelled_objects.set(obj, set);
+#if HAS_PRINT_REVIEW()
+    print_review::store().changed(obj, set, reason);
+#endif
 
     if (obj == state_.current_object) {
         state_.current_object_cancelled = set;

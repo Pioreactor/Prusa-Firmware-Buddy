@@ -131,6 +131,7 @@ struct SetValue {
 };
 struct CancelObject {
     uint16_t id;
+    uint8_t reason = 0;
 };
 struct UncancelObject {
     uint16_t id;

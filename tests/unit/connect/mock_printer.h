@@ -156,7 +156,7 @@ public:
     virtual void set_physical_tool_info(PhysicalToolIndex, const PhysicalToolInfo &) override {}
 
 #if HAS_CANCEL_OBJECT()
-    virtual void set_object_cancelled(uint16_t, bool) override {}
+    virtual void set_object_cancelled(uint16_t, bool, uint8_t) override {}
 #endif
 };
 

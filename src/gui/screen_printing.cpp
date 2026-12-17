@@ -3,21 +3,7 @@
 #include "screen_printing.hpp"
 #if HAS_PRINT_REVIEW()
     #include <common/print_review.hpp>
-    #include <gui/dialogs/dialog_menu_virtual.hpp>
-
-static const char *stop_reason() {
-    static constexpr const char *choices[] = { "Skip", "Bed adhesion", "Spaghetti", "Filament issue", "Layer shift", "Wrong file or material", "Machine fault", "Other" };
-    const auto selected = dialog_menu_virtual::execute({
-        .title = string_view_utf8::MakeCPUFLASH("Why did the print stop?"),
-        .item_count = std::size(choices),
-        .focused_item = 0,
-        .setup_f = [](int index, dialog_menu_virtual::ItemVariant &variant) {
-            auto &item = variant.emplace<dialog_menu_virtual::MenuItem>();
-            item.SetLabel(string_view_utf8::MakeCPUFLASH(choices[index]));
-        },
-    });
-    return selected && *selected > 0 ? choices[*selected] : "";
-}
+    #include "print_reason.hpp"
 #endif
 #include "marlin_client.hpp"
 #include <common/marlin_vars.hpp>
@@ -316,7 +302,9 @@ void screen_printing_data_t::windowEvent(window_t *sender, GUI_event_t event, vo
         if (GetState() == printing_state_t::STOPPED || GetState() == printing_state_t::PRINTED) {
             if (auto result = print_review::store().take_report(marlin_vars().job_id)) {
                 if (result->aborted) {
-                    result->reason = stop_reason();
+                    if (const auto code = print_review::ask_reason("Why did the print stop?")) {
+                        result->reason = print_review::choices[code];
+                    }
                     // The modal menu can leave the stopped screen without knob focus.
                     buttons[std::to_underlying(BtnSocket::Right)].SetFocus(); // Home
                 }

@@ -362,6 +362,7 @@ TEST_CASE("connect::Set value - missing params", "[connect]") {
 
 TEST_CASE("connect::Cancel object", "[connect]") {
     REQUIRE(command_test<CancelObject>("{\"command\":\"CANCEL_OBJECT\",\"kwargs\":{\"id\":3}}").id == 3);
+    REQUIRE(command_test<CancelObject>(R"({"command":"CANCEL_OBJECT","kwargs":{"id":3,"reason":6}})").reason == 6);
 }
 
 TEST_CASE("connect::Uncancel object", "[connect]") {

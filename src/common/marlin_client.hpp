@@ -81,7 +81,7 @@ void set_fan_check(bool val);
 void do_babysteps_Z(float offs);
 
 #if HAS_CANCEL_OBJECT()
-void set_object_cancelled(int object_id, bool set);
+void set_object_cancelled(int object_id, bool set, uint8_t reason = 0);
 
 /**
  * @brief Cancel currently printed object. See cancel_object fnc why this is preferred over a gcode cancellation.

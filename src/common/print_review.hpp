@@ -3,6 +3,7 @@
 #include <buddy/filename_defs.hpp>
 #include <feature/cancel_object/cancel_object.hpp>
 #include <freertos/mutex.hpp>
+#include <array>
 #include <charconv>
 #include <cstdint>
 #include <ctime>
@@ -44,15 +45,54 @@ inline int filename_quantity(std::string_view filename) {
     return error == std::errc {} && end == digits.end() && count > 0 && count <= buddy::CancelObject::max_object_count ? count : 0;
 }
 
-// Only the completed job currently awaiting operator input can be confirmed.
+// Indexed by slicer ID. '-' prints, '0' skips the reason, '1' through '7' match the menu.
+using ObjectReasons = std::array<char, buddy::CancelObject::max_object_count + 1>;
+
 class Store {
 public:
     void begin(float extruded = -1) {
         std::lock_guard lock(mutex);
         pending.reset();
+        reasons.fill('-');
+        reasons.back() = 0;
+        prompted_id = -1;
         report_pending = false;
         initial_mm = extruded;
         declared = 0;
+    }
+
+    void changed(int id, bool cancelled, uint8_t code) {
+        std::lock_guard lock(mutex);
+        if (pending || id < 0 || id >= buddy::CancelObject::max_object_count) {
+            return;
+        }
+        if (id == prompted_id) {
+            prompted_id = -1; // Restoring this part invalidates its open dialog.
+        }
+        reasons[id] = cancelled ? '0' + (code <= 7 ? code : 0) : '-';
+    }
+
+    // The GUI can have only one part dialog open. Other parts may change remotely.
+    void prompt(int id) {
+        std::lock_guard lock(mutex);
+        prompted_id = id;
+    }
+
+    void annotate(uint8_t code) {
+        std::lock_guard lock(mutex);
+        const int id = std::exchange(prompted_id, -1);
+        if (id >= 0 && id < buddy::CancelObject::max_object_count && reasons[id] == '0' && code <= 7) {
+            reasons[id] = '0' + code;
+        }
+    }
+
+    bool snapshot(uint16_t job_id, ObjectReasons &out) {
+        std::lock_guard lock(mutex);
+        if (!pending || pending->job_id != job_id) {
+            return false;
+        }
+        out = reasons;
+        return true;
     }
 
     // Called on the Marlin thread for explicit M486 T declarations only.
@@ -75,6 +115,13 @@ public:
             result.count = result.aborted ? 0 : planned - result.cancelled;
         }
         std::lock_guard lock(mutex);
+        for (int id = 0; id < buddy::CancelObject::max_object_count; ++id) {
+            if (!objects.cancelled_objects.test(id)) {
+                reasons[id] = '-';
+            } else if (reasons[id] < '0' || reasons[id] > '7') {
+                reasons[id] = '0';
+            }
+        }
         pending = result;
         report_pending = true;
     }
@@ -104,6 +151,8 @@ public:
 
 private:
     freertos::Mutex mutex;
+    ObjectReasons reasons {};
+    int prompted_id = -1;
     bool report_pending = false;
     float initial_mm = -1;
     int declared = 0;

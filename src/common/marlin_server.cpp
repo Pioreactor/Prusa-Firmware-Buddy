@@ -3783,7 +3783,7 @@ static bool _process_server_valid_request(const Request &request) {
 #if HAS_CANCEL_OBJECT()
     case Request::Type::CancelObjectID:
     case Request::Type::UncancelObjectID:
-        buddy::cancel_object().set_object_cancelled(request.cancel_object_id, request.type == Request::Type::CancelObjectID);
+        buddy::cancel_object().set_object_cancelled(request.cancel_object.id, request.type == Request::Type::CancelObjectID, request.cancel_object.reason);
         return true;
 #else
     // #error dead code found by automatic analyses (see BFW-5461)

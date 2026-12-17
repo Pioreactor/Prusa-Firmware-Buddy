@@ -54,6 +54,9 @@ bool receipt_path(const std::string_view filename, char (&path)[64]) {
     return true;
 }
 
+// One network worker serializes both posts. Keep the large buffers off its stack.
+static ObjectReasons report_reasons;
+
 void post(const Result &result, bool report) {
     const std::string_view filename(result.filename);
     char path[64] = "/api/v1/print-runs";
@@ -77,11 +80,13 @@ void post(const Result &result, bool report) {
     normalize_printer_name(hostname.data());
     const std::string_view name(hostname.data());
     JSONIFY_STR(name);
-    char body[640];
+    static char body[672 + sizeof(ObjectReasons)];
+    const auto last = report ? std::string_view(report_reasons.data()).find_last_not_of('-') : std::string_view::npos;
+    const int length = last == std::string_view::npos ? 0 : static_cast<int>(last + 1);
     const int n = report ? snprintf(body, sizeof(body),
-        R"({"printer":"%s","printer_name":"%.*s","job_id":%u,"filename":"%.*s","outcome":"%s","reason":"%s","cancelled":%d,"elapsed_s":%lu,"progress":%u,"filament_mm":%ld%s%s})",
+        R"({"printer":"%s","printer_name":"%.*s","job_id":%u,"filename":"%.*s","outcome":"%s","reason":"%s","cancelled":%d,"object_reasons":"%.*s","elapsed_s":%lu,"progress":%u,"filament_mm":%ld%s%s})",
         serial.data(), int(name_escaped.size()), name_escaped.data(), static_cast<unsigned>(result.job_id), int(filename_escaped.size()), filename_escaped.data(),
-        result.aborted ? "aborted" : "finished", result.reason, result.cancelled, static_cast<unsigned long>(result.elapsed_s),
+        result.aborted ? "aborted" : "finished", result.reason, result.cancelled, length, report_reasons.data(), static_cast<unsigned long>(result.elapsed_s),
         static_cast<unsigned>(result.progress), static_cast<long>(result.filament_mm), planned, completed)
         : snprintf(body, sizeof(body),
         R"({"print_result":{"printer":"%s","job_id":%u,"filename":"%.*s","good_count":%d%s%s}})",
@@ -118,6 +123,9 @@ void submit(const Result &result, bool report) {
     static Slot slots[2];
     auto &slot = slots[report];
     if (!slot.job.is_active()) {
+        if (report && !store().snapshot(result.job_id, report_reasons)) {
+            return;
+        }
         slot.value = result;
         slot.job.issue([report](AsyncJobExecutionControl &) {
             post(slots[report].value, report);

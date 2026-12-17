@@ -40,7 +40,7 @@ public:
     bool is_object_cancelled(ObjectID obj) const;
 
     /// !!! Only to be called from the marlin thread
-    void set_object_cancelled(ObjectID obj, bool set);
+    void set_object_cancelled(ObjectID obj, bool set, uint8_t reason = 0);
 
     ObjectID current_object() const;
 

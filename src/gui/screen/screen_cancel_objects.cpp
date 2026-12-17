@@ -1,5 +1,10 @@
 #include "screen_cancel_objects.hpp"
 
+#include <option/has_print_review.h>
+#if HAS_PRINT_REVIEW()
+    #include <common/print_review.hpp>
+    #include <gui/print_reason.hpp>
+#endif
 #include <common/marlin_vars.hpp>
 #include <marlin_client.hpp>
 #include <feature/cancel_object/cancel_object.hpp>
@@ -46,7 +51,16 @@ protected:
     }
 
     virtual void OnChange(size_t) final {
-        marlin_client::set_object_cancelled(object_, current_item());
+        const auto id = object_;
+        const bool cancel = current_item();
+        marlin_client::set_object_cancelled(id, cancel);
+#if HAS_PRINT_REVIEW()
+        if (cancel) {
+            auto &review = print_review::store();
+            review.prompt(id);
+            review.annotate(print_review::ask_reason("Why cancel this part?"));
+        }
+#endif
     }
 
     // Colorize the extension red/green to better visualise which objects are cancelled

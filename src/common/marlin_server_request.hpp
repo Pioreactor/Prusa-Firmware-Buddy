@@ -30,7 +30,7 @@ struct Request {
     };
 
     union {
-        int cancel_object_id = 0; // Type::CancelObjectID/Type::UncancelObjectID
+        struct { int id; uint8_t reason; } cancel_object {}; // Type::CancelObjectID/Type::UncancelObjectID
         struct {
             uintptr_t variable;
             union {

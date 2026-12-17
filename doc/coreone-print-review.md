@@ -67,3 +67,25 @@ Use a one-SKU test file with six objects and an explicit `M486 T6`. After each o
 | Skip count | Finish a six-part plate with two cancellations and dismiss the review. | One finished run with cancelled=2 and no receipt. |
 
 Check that the summary text fits, knob focus is visible, Done and Reprint remain reachable, and the reported serial, filename, job ID and UTC end time agree with the pilot. The unsigned image requires a printer configured to accept custom firmware. [Prusa custom firmware guidance](https://help.prusa3d.com/article/flashing-custom-firmware-core-one-l-core-one-mk4-s-mk3-9-s-mk3-5-s_814967)
+
+### Per-object cancellation reasons (PILOT+17117)
+
+Install MGMT migration 052 before rollout. On the printer, cancel an object from
+Tune. Cancellation takes effect before the optional menu opens. Local Connect
+office.2 offers the same choices in its confirmation dialog and sends an optional
+numeric `reason` in the `CANCEL_OBJECT` kwargs. Remote actions do not open a
+second prompt on the printer.
+
+The run report includes `object_reasons`, a string indexed by zero-based M486
+object ID. Trailing dashes can be omitted. A dash denotes an active object.
+Codes 0–7 mean Skip, Bed adhesion, Spaghetti, Filament issue, Layer shift,
+Wrong file or material, Machine fault and Other. For example, `-2--0` means
+object 1 was spaghetti and object 4 had no reason. MGMT stores those two rows
+in `print_run_cancellations` keyed by printer, job_id and object_id. The
+whole-run reason is independent. Only final cancellations count. Restoring
+a part clears its reason. A power cycle can lose reasons held in RAM.
+
+Bench check on a disposable plate with at least four objects. Cancel one locally,
+one remotely, skip a third, and restore one. Finish the print and check the
+remaining IDs and reasons against the run count. Repeat with an aborted run
+and a different stop reason. Verify the next run starts with no cancellations.

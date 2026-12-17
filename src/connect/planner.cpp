@@ -821,9 +821,9 @@ void Planner::handle_transfer_result(const Command &command, Transfer::BeginResu
         result);
 }
 
-void Planner::handle_cancel_object_command(const Command &command, uint16_t object_id, bool set_cancelled) {
+void Planner::handle_cancel_object_command(const Command &command, uint16_t object_id, bool set_cancelled, uint8_t reason) {
 #if HAS_CANCEL_OBJECT()
-    printer.set_object_cancelled(object_id, set_cancelled);
+    printer.set_object_cancelled(object_id, set_cancelled, reason);
     // Reset the hash to the current (modified) cancel mask.
     // We don't need to do .renew on the printer, the printer.set_object_cancelled is synchronous (at least for now)
     cancellable_objects.set_hash(printer.cancelable_fingerprint());
@@ -1065,11 +1065,11 @@ void Planner::command(const Command &command, const SetValue &params) {
 }
 
 void Planner::command(const Command &command, const CancelObject &params) {
-    handle_cancel_object_command(command, params.id, true);
+    handle_cancel_object_command(command, params.id, true, params.reason);
 }
 
 void Planner::command(const Command &command, const UncancelObject &params) {
-    handle_cancel_object_command(command, params.id, false);
+    handle_cancel_object_command(command, params.id, false, 0);
 }
 
 // FIXME: Handle the case when we are resent a command we are already

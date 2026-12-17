@@ -132,3 +132,32 @@ TEST_CASE("DNS hostnames become Local Connect names", "[print_review]") {
     print_review::normalize_printer_name(xl);
     REQUIRE(std::string_view(xl) == "XL_03");
 }
+
+TEST_CASE("Cancellation reasons follow the final mask and never cross jobs", "[print_review]") {
+    print_review::Store store;
+    store.begin();
+    store.changed(2, true, 0);
+    store.prompt(2);
+    store.changed(1023, true, 7);
+    store.annotate(1);
+    store.changed(5, true, 4);
+    store.prompt(5);
+    store.changed(5, false, 0);
+    store.changed(5, true, 0);
+    store.annotate(2);
+    buddy::CancelObject::State state {};
+    state.cancelled_objects.set(2).set(5).set(1023);
+    store.finish({ .job_id = 13 }, state);
+    print_review::ObjectReasons codes;
+    REQUIRE(store.snapshot(13, codes));
+    REQUIRE(codes[2] == '1');
+    REQUIRE(codes[5] == '0');
+    REQUIRE(codes[1023] == '7');
+    REQUIRE(codes.back() == 0);
+    REQUIRE(store.take_report(13)->cancelled == 3);
+    store.begin();
+    store.finish({ .job_id = 14 }, state);
+    REQUIRE_FALSE(store.snapshot(13, codes));
+    REQUIRE(store.snapshot(14, codes));
+    REQUIRE(codes[2] == '0');
+}

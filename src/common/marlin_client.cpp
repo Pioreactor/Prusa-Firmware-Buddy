@@ -426,10 +426,10 @@ void set_fan_check(bool val) {
 }
 
 #if HAS_CANCEL_OBJECT()
-void set_object_cancelled(int object_id, bool set) {
+void set_object_cancelled(int object_id, bool set, uint8_t reason) {
     Request request;
     request.type = (set ? Request::Type::CancelObjectID : Request::Type::UncancelObjectID);
-    request.cancel_object_id = object_id;
+    request.cancel_object = { object_id, reason };
     _send_request_to_server_and_wait(request);
 }
 

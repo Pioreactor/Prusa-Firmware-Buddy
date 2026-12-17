@@ -413,8 +413,8 @@ uint32_t MarlinPrinter::cancelable_fingerprint() const {
 }
 
 #if HAS_CANCEL_OBJECT()
-void MarlinPrinter::set_object_cancelled(uint16_t id, bool set) {
-    marlin_client::set_object_cancelled(id, set);
+void MarlinPrinter::set_object_cancelled(uint16_t id, bool set, uint8_t reason) {
+    marlin_client::set_object_cancelled(id, set, reason);
 }
 #endif
 
